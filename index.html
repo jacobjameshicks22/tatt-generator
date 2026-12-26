@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Tatt Generator</title>
+<meta name="description" content="Type a name, date or phrase and get outlined tattoo lettering to download as PNG or SVG.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#40278f">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tatt Generator"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:500 800;font-stretch:75% 100%;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15131c);--ink:light-dark(#15131c,#fff);--soft:light-dark(#eeecf4,#2a2636);--mute:light-dark(#5b5668,#b8b2c8);--violet:#40278f;--go:light-dark(#40278f,#cfc2ff);--on:light-dark(#fff,#15131c)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 Archivo,system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr);overflow:hidden}
+button,textarea,input{font:inherit;color:inherit}
+button{border:0;background:var(--soft);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #ff5d3b;outline-offset:2px}
+[hidden]{display:none!important}
+header{background:var(--violet);color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 14px max(16px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
+h1{font-size:21px;font-weight:800;font-stretch:80%;line-height:1.05;margin:0}
+header button{background:#ffffff24;padding:0 11px}
+header svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+textarea{grid-column:1/-1;display:block;width:100%;height:50px;border:0;border-radius:8px;background:#fff;color:#15131c;padding:12px 14px;resize:none;font-size:18px}
+header :focus-visible{outline-color:#fff}
+#sheet,#edit{overflow-y:auto;grid-row:2;grid-column:1}
+#sheet{background:#fff;color:#15131c}
+#rows button{display:block;width:100%;background:none;border-radius:0;border-bottom:1px solid #dcd8e6;padding:12px 16px 10px;text-align:left;font-size:14px;color:#5b5668}
+#rows button[aria-current=true]{background:#efebfb}
+#rows canvas{display:block;width:100%;height:clamp(104px,30vw,170px);margin-bottom:4px}
+#foot{padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:10px;font-size:14px;color:#5b5668}
+#foot #install{background:#eeecf4;color:#15131c}
+#foot button{background:#40278f;color:#fff;font-weight:700;font-size:16px}
+#foot p{margin:0}
+#edit{display:grid;grid-template-rows:minmax(150px,1fr) auto auto;overflow:hidden}
+#paper{background:#fff;position:relative;overflow:hidden}
+#art{position:absolute;inset:0;width:100%;height:100%}
+#back{position:absolute;left:12px;top:10px;background:#eeecf4;color:#15131c}
+#note{position:fixed;z-index:3;top:calc(140px + env(safe-area-inset-top,0px));left:16px;right:16px;margin:auto;width:fit-content;background:#15131c;color:#fff;border-radius:8px;padding:10px 16px}
+#note:empty{display:none}
+#ctl{height:min(38vh,300px);overflow-y:auto;padding:12px 16px}
+#save{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+#png{flex-basis:100%!important}#save button{flex:1 1 90px}
+#save button{font-weight:700;padding:0 6px}
+#png,[aria-pressed=true]{background:var(--go);color:var(--on)}
+h2{font-size:14px;margin:4px 0 6px;color:var(--mute);font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.row button{flex:1 0 auto}
+.s{display:grid;grid-template-columns:104px 1fr 34px;gap:10px;align-items:center;font-size:15px}
+.s output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
+#hold{position:fixed;inset:0;z-index:2;background:#15131cf5;color:#fff;display:grid;place-content:center;justify-items:center;gap:14px;padding:20px}
+#hold img{max-width:100%;max-height:66vh;background:#fff}
+#hold p{margin:0;text-align:center}#hold button{background:#fff;color:#15131c}
+@media(min-width:820px){body{grid-template-columns:minmax(300px,2fr) 3fr}header{grid-column:1/-1;grid-template-columns:auto 1fr auto auto}header textarea{grid-column:2;grid-row:1}h1{font-size:26px;padding-right:12px}#rows canvas{height:130px}#edit{grid-column:2;border-left:1px solid #dcd8e6}#back{display:none}}
+@media(max-width:819px){#art{top:54px;height:calc(100% - 54px)}body[data-view=sheet] #edit,body[data-view=edit] #sheet{display:none}}
+</style></head><body data-view="sheet">
+<header><h1>Tatt Generator</h1>
+<button id="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button>
+<button id="redo" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 5 5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button>
+<textarea id="words" aria-label="Name, date or phrase" placeholder="Name, date or phrase" maxlength="80" spellcheck="false"></textarea></header>
+<main id="sheet"><div id="rows"></div><div id="foot"><button id="all">Download the whole sheet</button><button id="install" hidden>Add to Home Screen</button><p id="ios" hidden>To install on iPhone: tap Share in Safari, then Add to Home Screen.</p><p>Tap a design to add flourishes, bend it or change the line.</p></div></main>
+<section id="edit" aria-label="Edit design"><div id="paper"><canvas id="art" role="img" aria-label="Your lettering"></canvas><button id="back">All designs</button></div>
+<div id="ctl"></div>
+<div id="save"><button id="png">Download PNG</button><button id="white">White PNG</button><button id="svg">SVG</button><button id="share" hidden>Share</button></div></section>
+<div id="note" role="status"></div>
+<div id="hold" hidden role="dialog" aria-label="Save picture"><img alt="Finished lettering"><p>Press and hold the picture to save it, or right-click on a computer.</p><button id="shut">Close</button></div>
+<script src="lib/opentype.min.js"></script>
+<script src="lib/clipper.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),C=ClipperLib;
+const D={flo:'None',look:'Outline',shape:'Straight',bend:35,tall:100,slant:0,space:0,gap:30,weight:0,line:5,halo:0,caps:0,color:'#000000'};
+const st=(id,name,font,o)=>({id,name,font,def:{...D,...o}});
+const STYLES=[
+st('oldenglish','Old English','manufacturingconsent',{}),
+st('oecurls','Old English with scrolls','manufacturingconsent',{flo:'Scrolls'}),
+st('gothic','Narrow gothic','pirataone',{space:4,tall:115}),
+st('ornate','Ornate','rye',{look:'Double',flo:'Scrolls'}),
+st('swash','Swash script','greatvibes',{flo:'Full',weight:12,line:4}),
+st('fine','Fine line script','pinyonscript',{look:'Solid',flo:'Wings'}),
+st('blade','Blade italic','kings',{flo:'Wings',weight:4}),
+st('chicano','Chicano script','yesteryear',{flo:'Full',weight:6}),
+st('caps','Old English capitals','manufacturingconsent',{caps:1,flo:'Wings',space:4}),
+st('sharp','Sharp blackletter','newrocker',{look:'Shaded',flo:'Spikes'}),
+st('halo','Double contour','sancreek',{halo:1,shape:'Rise',bend:40,tall:135,flo:'Underline',look:'Shaded'}),
+st('fraktur','Fraktur','unifrakturmaguntia',{}),
+st('looped','Looped script','monsieurladoulaise',{weight:4,line:3}),
+st('floral','Floral capitals','fleurdeleah',{weight:8,line:3})];
+const fonts={},K=10; // K: integer grid per drawing unit; a capital is 1000 units tall
+
+/* ---------- geometry ---------- */
+const P=(x,y)=>({X:Math.round(x*K),Y:Math.round(y*K)});
+const op=(t,a,b)=>{const c=new C.Clipper(),r=new C.Paths();c.AddPaths(a,0,true);if(b?.length)c.AddPaths(b,1,true);c.Execute(t,r,1,1);return r};
+const join=(a,b)=>op(C.ClipType.ctUnion,a,b),minus=(a,b)=>op(C.ClipType.ctDifference,a,b);
+const grow=(a,d,round)=>{const o=new C.ClipperOffset(3,4*K/2),r=new C.Paths();o.AddPaths(a,round?C.JoinType.jtRound:C.JoinType.jtMiter,C.EndType.etClosedPolygon);o.Execute(r,d*K);return r};
+const flat=cmds=>{const out=[];let p=null,x=0,y=0;
+  for(const c of cmds){
+    if(c.type==='M'){p=[[c.x,c.y]];out.push(p)}
+    else if(c.type==='L'){const n=Math.max(1,Math.ceil(Math.hypot(c.x-x,c.y-y)/60));for(let i=1;i<=n;i++)p.push([x+(c.x-x)*i/n,y+(c.y-y)*i/n])}
+    else if(c.type==='Q'||c.type==='C'){const cu=c.type==='C',n=Math.max(4,Math.min(40,Math.ceil((Math.hypot(c.x1-x,c.y1-y)+Math.hypot(c.x-c.x1,c.y-c.y1))/14)));
+      for(let i=1;i<=n;i++){const t=i/n,u=1-t;p.push(cu?[u*u*u*x+3*u*u*t*c.x1+3*u*t*t*c.x2+t*t*t*c.x,u*u*u*y+3*u*u*t*c.y1+3*u*t*t*c.y2+t*t*t*c.y]:[u*u*x+2*u*t*c.x1+t*t*c.x,u*u*y+2*u*t*c.y1+t*t*c.y])}}
+    if(c.type!=='Z'){x=c.x;y=c.y}}
+  return out.filter(p=>p.length>2)};
+const spline=pts=>{const r=[],g=i=>pts[Math.max(0,Math.min(pts.length-1,i))];
+  for(let i=0;i<pts.length-1;i++){const[a,b,c,d]=[g(i-1),g(i),g(i+1),g(i+2)],n=Math.max(3,Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1])/14));
+    for(let k=0;k<n;k++){const t=k/n;r.push([0,1].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t)))}}
+  r.push(pts.at(-1));return r};
+// A pen stroke: thin at both ends, swelling to width w at the point `peak`, with an optional ball at its end.
+const pen=(pts,w,peak=.5,ball=0)=>{const s=spline(pts),n=s.length,len=[0];for(let i=1;i<n;i++)len[i]=len[i-1]+Math.hypot(s[i][0]-s[i-1][0],s[i][1]-s[i-1][1]);
+  const L=[],R=[];for(let i=0;i<n;i++){const a=s[Math.max(0,i-1)],b=s[Math.min(n-1,i+1)],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,t=len[i]/len[n-1],v=t<peak?t/peak:(1-t)/(1-peak),h=5+w/2*Math.sin(v*Math.PI/2)**1.6;
+    const nx=-(b[1]-a[1])/d*h,ny=(b[0]-a[0])/d*h;L.push([s[i][0]+nx,s[i][1]+ny]);R.push([s[i][0]-nx,s[i][1]-ny])}
+  // Quads, so that a stroke crossing itself never cancels out.
+  const q=[];for(let i=0;i<n-1;i++)q.push([L[i],L[i+1],R[i+1],R[i]]);
+  if(ball){const e=s[n-1];q.push(Array.from({length:20},(_,i)=>[e[0]+ball*Math.cos(i*Math.PI/10),e[1]+ball*Math.sin(i*Math.PI/10)]))}
+  return q};
+const curl=(cx,cy,r0,r1,a0,a1,e=1)=>{const n=Math.ceil(Math.abs(a1-a0)/.35);return Array.from({length:n+1},(_,i)=>{const t=i/n,r=r0+(r1-r0)*t**.8,a=a0+(a1-a0)*t;return[cx+e*r*Math.cos(a),cy+r*Math.sin(a)]})};
+// An S-curve from one point to another that is level at both ends, so it flows straight into a curl.
+const lead=(x0,y0,x1,y1)=>Array.from({length:10},(_,i)=>{const t=i/10,u=1-t;return[u*u*u*x0+3*u*u*t*(x0*.5+x1*.5)+3*u*t*t*(x0*.5+x1*.5)+t*t*t*x1,(1-t*t*(3-2*t))*y0+t*t*(3-2*t)*y1]});
+// Travelling left: up() curls back over the top, down() curls back underneath.
+const up=(x0,y0,cx,cy,r0,r1,turn,e=1)=>[...lead(x0,y0,cx,cy+r0),...curl(cx,cy,r0,r1,Math.PI/2,Math.PI/2+turn,e)];
+const down=(x0,y0,cx,cy,r0,r1,turn,e=1)=>[...lead(x0,y0,cx,cy-r0),...curl(cx,cy,r0,r1,-Math.PI/2,-Math.PI/2-turn,e)];
+const spike=(x,y,a,b)=>{const c=[[x,y-b],[x+a,y],[x,y+b],[x-a,y]],r=[];c.forEach((p,i)=>{const q=c[(i+1)%4];for(let k=0;k<10;k++){const t=k/10,u=1-t;r.push([u*u*p[0]+2*u*t*(x+(p[0]+q[0]-2*x)*.12)+t*t*q[0],u*u*p[1]+2*u*t*(y+(p[1]+q[1]-2*y)*.12)+t*t*q[1]])}});return r};
+const flip=(a,yes)=>yes?a.map(([x,y])=>[-x,y]):a;
+
+// Flourishes. X is measured from the centre; h is half the width of the words, top and bot their edges.
+function flourish(kind,h,top,bot){
+  const out=[],add=(p,w,k,b)=>out.push(...pen(p,w,k,b)),mid=(top+bot)/2,H=bot-top,z=Math.min(1.25,Math.max(.62,h/1500));
+  const full=kind==='Full',both=(fn,w,k,b)=>{for(const m of[0,1])add(flip(fn,m),w*z,k,b&&b*z)};
+  if(kind==='Wings'||full){
+    both(up(full?-h*.3:h*.12,bot+(full?70:90)*z,-h-90*z,bot-130*z,330*z,70*z,6.4,1.15),74,.55);
+    both(down(-h*.35,bot+(full?150:250)*z,-h-120*z,bot+330*z,95*z,28*z,5.2,1.5),44,.45);
+  }
+  if(kind==='Underline'||full){
+    const w=full?h*.62:h*.9,y=bot+(full?190:110)*z;
+    both(down(w*.72,y+290*z,-w*.72,y+165*z,125*z,36*z,6.1,2.3),62,.5);
+    out.push(spike(0,y+(full?20:330)*z,38*z,(full?60:90)*z));
+  }
+  if(kind==='Scrolls'){
+    both(up(-h*.5,bot+90*z,-h-70*z,bot-20*z,170*z,42*z,6.2),52,.5,24);
+    both(down(-h*.62,bot+135*z,-h*.93,bot+275*z,80*z,26*z,5,1.2),34,.45,17);
+    both(down(-h*.55,top-120*z,-h-60*z,top+10*z,145*z,38*z,6),46,.5,22);
+    both(down(-20*z,bot+215*z,-250*z,bot+185*z,92*z,28*z,5.2,1.3),40,.5,19);
+    out.push(spike(0,bot+235*z,46*z,100*z));
+  }
+  if(kind==='Spikes'){
+    out.push(spike(0,top-230*z,85*z,210*z),spike(0,bot+230*z,85*z,210*z));
+    for(const m of[-1,1]){out.push(spike(m*(h+230*z),mid,190*z,75*z),spike(m*(h+80*z),mid-H*.3,45*z,45*z),spike(m*(h+80*z),mid+H*.3,45*z,45*z));
+      for(const[y,s]of[[top-150*z,-1],[bot+150*z,1]])add([[m*140*z,y+s*30*z],[m*h*.35,y-s*10*z],[m*h*.6,y+s*15*z],[m*h*.8,y-s*25*z]],46*z,.45)}
+  }
+  return out;
+}
+function build(st,s,text){
+  const f=fonts[st.font];if(!f)return null;
+  let lines=(text.trim()||'Your words').split('\n').map(l=>l.trim()).filter(Boolean).slice(0,5);if(s.caps)lines=lines.map(l=>l.toUpperCase());
+  const size=1000/f.cap,ht=s.tall/100,LH=(1000*ht+s.gap*10+250),raw=[];let h=0;
+  lines.forEach((t,i)=>{
+    let p;const o={kerning:true,letterSpacing:s.space/100};
+    try{p=f.getPath(t,0,0,size,o)}catch{p=f.getPath(t,0,0,size,{...o,features:{liga:false,rlig:false}})}
+    const fl=flat(p.commands);let a=1e9,b=-1e9;for(const q of fl)for(const v of q){a=Math.min(a,v[0]);b=Math.max(b,v[0])}
+    if(b<a)return;h=Math.max(h,(b-a)/2);
+    for(const q of fl)raw.push(q.map(([x,y])=>[x-(a+b)/2-y*s.slant/60,y*ht+i*LH]));
+  });
+  if(!raw.length)return{items:[],box:[0,0,1,1]};
+  const top=-1000*ht,bot=(lines.length-1)*LH,cy=(top+bot)/2;
+  const B=s.bend/100,A=B*Math.min(h*.9,1500);
+  const warp=([x,y])=>{const t=x/h;
+    if((s.shape==='Arch'||s.shape==='Smile')&&B>0){const d=s.shape==='Arch'?1:-1,r=h/(B*1.35),a=x/r,q=r-d*(y-cy);return[q*Math.sin(a),d*(r-q*Math.cos(a))+cy]}
+    if(s.shape==='Wave')return[x,y+A*.35*Math.sin(t*Math.PI)];
+    if(s.shape==='Rise')return[x,y-A*.55*t];
+    if(s.shape==='Bulge')return[x,cy+(y-cy)*(1+B*1.1*Math.max(-.2,1-t*t))];
+    if(s.shape==='Peak')return[x,cy+(y-cy)*(1+B*Math.max(0,1-Math.abs(t)))];
+    return[x,y]};
+  const bend=a=>a.map(q=>q.map(v=>P(...warp(v))));
+  let L=join(bend(raw));if(s.weight)L=join(grow(L,s.weight*1.6));
+  let F=[];
+  if(s.flo!=='None'){F=bend(flourish(s.flo,h,top,bot));F=F.map(q=>C.Clipper.Orientation(q)?q:q.slice().reverse());F=join(F);
+    F=minus(F,grow(L,s.look==='Solid'?16:s.halo?0:22,1)).filter(q=>Math.abs(C.Clipper.Area(q))>4000*K*K)}
+  let box=[1e9,1e9,-1e9,-1e9];
+  const halo=s.halo?grow(join(L,F),62,1).filter(q=>Math.abs(C.Clipper.Area(q))>5000*K*K):[];
+  for(const a of[L,F,halo])for(const q of a)for(const v of q){box[0]=Math.min(box[0],v.X/K);box[1]=Math.min(box[1],v.Y/K);box[2]=Math.max(box[2],v.X/K);box[3]=Math.max(box[3],v.Y/K)}
+  const lw=s.line*Math.max(2.1,Math.min(4.6,(box[2]-box[0])/1000)),items=[];
+  const S=(p,w=lw)=>p.length&&items.push({p,w}),I=p=>p.length&&items.push({p,w:0});
+  if(s.look==='Solid'){I(L);I(F)}else{
+    S(L);S(F);
+    if(s.look==='Double')S(grow(L,-(lw*1.1+17)).filter(q=>Math.abs(C.Clipper.Area(q))>1500*K*K),lw*.55);
+    if(s.look==='Shaded'){const n=grow(L,-(lw*.5+7)),m=n.map(q=>q.map(v=>({X:v.X-30*K,Y:v.Y-26*K})));I(minus(n,m).filter(q=>Math.abs(C.Clipper.Area(q))>500*K*K))}}
+  S(halo);
+  const pad=lw+20;return{items,box:[box[0]-pad,box[1]-pad,box[2]+pad,box[3]+pad],color:s.color};
+}
+const d=p=>p.map(q=>'M'+q.map(v=>(v.X/K).toFixed(1)+' '+(v.Y/K).toFixed(1)).join('L')+'Z').join('');
+function draw(g,r,x,y,w,h){const bw=r.box[2]-r.box[0],bh=r.box[3]-r.box[1],k=Math.min(w/bw,h/bh);
+  g.save();g.translate(x+(w-bw*k)/2-r.box[0]*k,y+(h-bh*k)/2-r.box[1]*k);g.scale(k,k);g.lineJoin='round';g.fillStyle=g.strokeStyle=r.color||'#000';
+  for(const i of r.items){i.o??=new Path2D(d(i.p));if(i.w){g.lineWidth=Math.max(i.w,.9/k);g.stroke(i.o)}else g.fill(i.o,'evenodd')}g.restore()}
+const toSvg=r=>{const b=r.box.map(v=>+v.toFixed(1)),w=b[2]-b[0],h=b[3]-b[1];return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b[0]} ${b[1]} ${w.toFixed(1)} ${h.toFixed(1)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}">`+r.items.map(i=>i.w?`<path d="${d(i.p)}" fill="none" stroke="${r.color}" stroke-width="${i.w.toFixed(1)}" stroke-linejoin="round"/>`:`<path d="${d(i.p)}" fill="${r.color}" fill-rule="evenodd"/>`).join('')+'</svg>'};
+
+/* ---------- app ---------- */
+let S={text:'Still I Rise',cur:'chicano',set:{}},past=[],next=[],last='',timer,job=0,raf,nt;
+const cur=()=>STYLES.find(s=>s.id===S.cur),opt=st=>({...st.def,...S.set[st.id]});
+const make=st=>{try{return build(st,opt(st),S.text)}catch(e){console.error(st.id,e);return null}};
+const fit=(c,r,pad)=>{const k=Math.min(devicePixelRatio||1,3),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;c.width=w*k;c.height=h*k;const g=c.getContext('2d');g.scale(k,k);if(r)draw(g,r,pad,pad,w-2*pad,h-2*pad)};
+const say=t=>{$('note').textContent=t;clearTimeout(nt);nt=setTimeout(()=>$('note').textContent='',3500)};
+$('rows').innerHTML=STYLES.map(s=>`<button data-id="${s.id}"><canvas></canvas>${s.name}</button>`).join('');
+const rowOf=id=>$('rows').querySelector(`[data-id=${id}]`);
+const one=st=>{const c=rowOf(st.id).firstChild;if(c.clientWidth)fit(c,make(st),4)};
+const sheet=async()=>{const j=++job;for(const s of STYLES){await new Promise(r=>setTimeout(r));if(j!==job)return;if(fonts[s.font])one(s)}};
+const art=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const c=$('art');if(c.clientWidth)fit(c,make(cur()),Math.min(56,c.clientHeight*.09))})};
+const B=(k,v,t,o)=>`<button data-k="${k}" data-v="${v}" aria-pressed="${String(o[k])===String(v)}">${t}</button>`;
+const ctl=()=>{const o=opt(cur()),row=(t,k,a)=>`<h2>${t}</h2><div class="row">${a.map(v=>Array.isArray(v)?B(k,...v,o):B(k,v,v,o)).join('')}</div>`,
+  sl=(t,k,a,b)=>`<label class="s">${t}<input type="range" id="r-${k}" data-k="${k}" min="${a}" max="${b}" value="${o[k]}"><output>${o[k]}</output></label>`,y=$('ctl').scrollTop;
+  $('ctl').innerHTML=row('Flourishes','flo',['None','Wings','Underline','Full','Scrolls','Spikes'])+row('Line style','look',['Outline','Double','Shaded','Solid'])+sl('Line weight','line',1,14)+sl('Letter weight','weight',0,30)
+  +row('Outer contour','halo',[[0,'Off'],[1,'On']])+row('Shape','shape',['Straight','Arch','Smile','Wave','Rise','Bulge','Peak'])+sl('Bend','bend',0,100)+sl('Height','tall',70,220)+sl('Slant','slant',-20,30)+sl('Letter gap','space',-8,25)+sl('Line gap','gap',-30,100)
+  +row('Letter case','caps',[[0,'As typed'],[1,'All capitals']])+row('Line colour','color',[['#000000','Black'],['#40278f','Stencil violet'],['#c4161c','Red']])+'<div class="row"><button id="reset">Reset this design</button></div>';$('ctl').scrollTop=y};
+const hist=()=>{$('undo').disabled=!past.length;$('redo').disabled=!next.length;for(const b of $('rows').children)b.setAttribute('aria-current',b.dataset.id===S.cur)};
+const pack=()=>JSON.stringify({text:S.text,set:S.set});
+const commit=()=>{const j=pack();try{localStorage.setItem('tatt-v1',JSON.stringify(S))}catch{}if(j===last)return;past.push(last);if(past.length>80)past.shift();next=[];last=j;hist()};
+const put=(k,v,lazy)=>{S.set={...S.set,[S.cur]:{...S.set[S.cur],[k]:v}};art();clearTimeout(timer);const end=()=>{commit();one(cur())};lazy?timer=setTimeout(end,350):end()};
+const all=()=>{$('words').value=S.text;ctl();hist();art();sheet()};
+const missing=()=>{const f=fonts[cur().font];if(!f)return;const m=[...new Set(S.text)].filter(c=>c.trim()&&!f.charToGlyphIndex(c));if(m.length)say(`${cur().name} has no ${m.join(' ')}`)};
+$('rows').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.cur=b.dataset.id;document.body.dataset.view='edit';$('ctl').scrollTop=0;ctl();hist();art();commit();missing()};
+$('back').onclick=()=>{document.body.dataset.view='sheet';sheet();rowOf(S.cur).scrollIntoView({block:'center'});rowOf(S.cur).focus({preventScroll:true})};
+$('words').oninput=e=>{S.text=e.target.value;clearTimeout(timer);timer=setTimeout(()=>{commit();art();sheet();missing()},180)};
+$('ctl').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='reset'){S.set={...S.set};delete S.set[S.cur];commit();ctl();art();one(cur());$('reset').focus({preventScroll:true});return}
+  const{k,v}=b.dataset;put(k,typeof D[k]==='number'?+v:v);for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b)};
+$('ctl').oninput=e=>{const t=e.target;t.nextElementSibling.textContent=t.value;put(t.dataset.k,+t.value,1)};
+const step=(a,b)=>{clearTimeout(timer);commit();if(!a.length)return;b.push(last);last=a.pop();Object.assign(S,JSON.parse(last));try{localStorage.setItem('tatt-v1',JSON.stringify(S))}catch{}all()};
+$('undo').onclick=()=>step(past,next);$('redo').onclick=()=>step(next,past);
+addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();(e.shiftKey?$('redo'):$('undo')).click()}if(e.key==='Escape')$('hold').hidden=true});
+
+/* ---------- downloads ---------- */
+let url;
+const iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const canShare=f=>{try{return!!navigator.canShare?.({files:[f]})}catch{return false}};
+const slug=()=>S.text.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'lettering';
+const save=async(name,blob,share)=>{if(!blob)return say('The picture could not be made on this device.');
+  // iPhone web apps save through the share sheet (Save Image, Save to Files); everything else downloads directly.
+  const file=new File([blob],name,{type:blob.type});
+  if((share||iOS)&&canShare(file))try{return await navigator.share({files:[file]})}catch(e){if(e.name==='AbortError')return}
+  else if(!iOS){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return say('Downloading '+name)}
+  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);$('hold').querySelector('img').src=url;$('hold').hidden=false;$('shut').focus()};
+const png=(white,share)=>{const r=make(cur());if(!r?.items.length)return say('Type some words first.');const bw=r.box[2]-r.box[0],bh=r.box[3]-r.box[1],k=3000/Math.max(bw,bh),c=document.createElement('canvas'),m=60;c.width=bw*k+2*m;c.height=bh*k+2*m;const g=c.getContext('2d');
+  if(white){g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height)}draw(g,r,m,m,bw*k,bh*k);c.toBlob(b=>save(`${slug()}-${S.cur}.png`,b,share),'image/png')};
+$('png').onclick=()=>png(0);$('white').onclick=()=>png(1);
+$('share').hidden=!canShare(new File(['x'],'x.png',{type:'image/png'}));$('share').onclick=()=>png(1,1);
+$('svg').onclick=()=>{const r=make(cur());if(r?.items.length)save(`${slug()}-${S.cur}.svg`,new Blob([toSvg(r)],{type:'image/svg+xml'}))};
+$('all').onclick=()=>{const c=document.createElement('canvas'),n=STYLES.length;c.width=2000;c.height=n/2*520+80;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+  STYLES.forEach((s,i)=>{const r=make(s);if(r)draw(g,r,60+(i%2)*960,60+(i>>1)*520,920,420)});c.toBlob(b=>save(`${slug()}-sheet.png`,b),'image/png')};
+$('shut').onclick=()=>{$('hold').hidden=true};
+
+const start=()=>{let v;try{v=JSON.parse(localStorage.getItem('tatt-v1'))}catch{}
+  if(v&&typeof v.text==='string'&&v.set&&STYLES.some(s=>s.id===v.cur))S=v;last=pack();all();
+  let bad=0;Promise.all([...new Set(STYLES.map(s=>s.font))].map(async n=>{try{const r=await fetch(`fonts/${n}.ttf`);if(!r.ok)throw r.status;const f=opentype.parse(await r.arrayBuffer());
+    const b=f.charToGlyph('E').getPath(0,0,1).getBoundingBox();f.cap=b.y2-b.y1;fonts[n]=f;if(n===cur().font)art();for(const s of STYLES)if(s.font===n)one(s)}catch(e){bad++;console.error(n,e)}})).then(()=>{if(bad)say('Some designs did not load. Reload the page to try again.')})};
+const ro=new ResizeObserver(()=>{art();sheet()});ro.observe(document.body);
+start();
+
+/* ---------- install and offline ---------- */
+const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('install').hidden=false});
+$('install').onclick=async()=>{await ask?.prompt();ask=null;$('install').hidden=true};
+addEventListener('appinstalled',()=>{$('install').hidden=true;say('Tatt Generator is on your home screen')});
+$('ios').hidden=!iOS||!!installed;
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.error('offline mode unavailable',e));
+}
+</script></body></html>
