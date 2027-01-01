@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1014">
+<meta name="mobile-web-app-capable" content="yes">
+<title>PC Lights</title>
+<style>
+  :root { --bg:#0e1014; --card:#181b22; --line:#2a2f3a; --text:#eef0f4; --dim:#8b93a3; --accent:#5b8cff; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.4 system-ui,sans-serif;
+         padding:16px 16px calc(24px + env(safe-area-inset-bottom)); max-width:560px; margin-inline:auto; }
+  header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  h1 { font-size:22px; margin:0; }
+  h2 { font-size:16px; margin:0; }
+  .status { display:flex; align-items:center; gap:8px; color:var(--dim); font-size:14px; }
+  .dot { width:10px; height:10px; border-radius:50%; background:#e5484d; }
+  .dot.on { background:#3dd68c; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .sub { color:var(--dim); font-size:13px; }
+  .swatches { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; margin:14px 0; }
+  .swatch { aspect-ratio:1; border-radius:50%; border:2px solid transparent; padding:0; cursor:pointer; }
+  .swatch.sel { border-color:#fff; box-shadow:0 0 0 2px var(--bg) inset; }
+  label.field { display:block; margin-top:14px; font-size:13px; color:var(--dim); }
+  label.field span { float:right; color:var(--text); }
+  input[type=range] { width:100%; margin:8px 0 0; accent-color:var(--accent); height:28px; }
+  input[type=color] { width:52px; height:44px; padding:0; border:1px solid var(--line); border-radius:10px; background:none; }
+  select, button.btn { font:inherit; color:var(--text); background:#222733; border:1px solid var(--line);
+                       border-radius:10px; padding:11px 14px; min-height:44px; }
+  select { width:100%; margin-top:8px; }
+  button.btn:active { background:#2c3342; }
+  button.off { color:#ff9592; }
+  .help ol { padding-left:20px; margin:10px 0 0; }
+  .help li { margin-bottom:6px; }
+  .err { color:#ff9592; font-size:13px; margin-top:10px; word-break:break-word; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PC Lights</h1>
+  <div class="status"><span id="statusText">Connecting…</span><span class="dot" id="dot"></span></div>
+</header>
+
+<section class="card help" id="help" hidden>
+  <h2>Waiting for OpenRGB</h2>
+  <ol>
+    <li>On the PC, close MSI Center / Mystic Light.</li>
+    <li>Open OpenRGB (run it as administrator).</li>
+    <li>Go to the <b>SDK Server</b> tab and press <b>Start Server</b>.</li>
+  </ol>
+  <div class="err" id="helpErr"></div>
+</section>
+
+<section class="card" id="all" hidden>
+  <div class="row">
+    <div><h2>All lights</h2><div class="sub" id="allSub"></div></div>
+    <button class="btn off" id="allOff">Off</button>
+  </div>
+  <div class="swatches" id="swatches"></div>
+  <div class="row">
+    <span class="sub">Custom colour</span>
+    <input type="color" id="custom" value="#ffffff" aria-label="Custom colour">
+  </div>
+  <label class="field">Brightness <span id="brightVal">100%</span>
+    <input type="range" id="bright" min="5" max="100" value="100">
+  </label>
+</section>
+
+<div id="devices"></div>
+<div class="err" id="err"></div>
+
+<script>
+const COLORS = ['#ff0000','#ff6a00','#ffd000','#00ff2a','#00ffd5','#0095ff',
+                '#0000ff','#8000ff','#ff00d4','#ff0055','#ffb46b','#ffffff'];
+const $ = id => document.getElementById(id);
+let state = null, color = '#ffffff', busyUntil = 0;
+
+async function post(path, body) {
+  busyUntil = Date.now() + 1500;
+  try {
+    const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    $('err').textContent = r.ok ? '' : await r.text();
+    return r.ok;
+  } catch (e) { $('err').textContent = 'Cannot reach the PC.'; return false; }
+}
+
+// Send at most one request per 120 ms while a slider or colour wheel is dragged.
+function throttle(fn) {
+  let timer = null, pending = null;
+  return (...args) => {
+    pending = args;
+    if (timer) return;
+    fn(...pending); pending = null;
+    timer = setInterval(() => {
+      if (pending) { fn(...pending); pending = null; }
+      else { clearInterval(timer); timer = null; }
+    }, 120);
+  };
+}
+
+const sendAll = throttle(() => post('/api/color', {device:-1, color, brightness:+$('bright').value}));
+
+function pick(c) {
+  color = c;
+  document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('sel', s.dataset.c === c));
+  sendAll();
+}
+
+COLORS.forEach(c => {
+  const b = document.createElement('button');
+  b.className = 'swatch'; b.style.background = c; b.dataset.c = c; b.setAttribute('aria-label', c);
+  b.onclick = () => pick(c);
+  $('swatches').append(b);
+});
+$('custom').oninput = e => pick(e.target.value);
+$('bright').oninput = e => { $('brightVal').textContent = e.target.value + '%'; sendAll(); };
+$('allOff').onclick = () => post('/api/off', {device:-1});
+
+function el(tag, props, ...kids) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+}
+
+function renderDevices() {
+  const box = $('devices');
+  box.textContent = '';
+  for (const d of state.devices) {
+    if (!d.modes.length) continue;
+    const mode = () => d.modes[d.active];
+    const sel = el('select', {});
+    d.modes.forEach((m, i) => sel.append(el('option', {value:i, textContent:m.name, selected:i === d.active})));
+
+    const speedVal = el('span', {});
+    const speed = el('input', {type:'range', min:0, max:100});
+    const speedField = el('label', {className:'field'}, 'Speed ', speedVal, speed);
+    const brightVal = el('span', {});
+    const bright = el('input', {type:'range', min:0, max:100});
+    const brightField = el('label', {className:'field'}, 'Effect brightness ', brightVal, bright);
+    const col = el('input', {type:'color', value:color});
+    const colRow = el('div', {className:'row', style:'margin-top:14px'}, el('span', {className:'sub', textContent:'Effect colour'}), col);
+
+    const sync = () => {
+      const m = mode();
+      speedField.hidden = !m.hasSpeed; brightField.hidden = !m.hasBrightness; colRow.hidden = !m.hasColor;
+      speed.value = m.speed; speedVal.textContent = m.speed + '%';
+      bright.value = m.brightness; brightVal.textContent = m.brightness + '%';
+    };
+    const send = throttle(withColor => {
+      const m = mode(), body = {device:d.id, mode:d.active};
+      if (m.hasSpeed) body.speed = m.speed;
+      if (m.hasBrightness) body.brightness = m.brightness;
+      if (withColor && m.hasColor) body.color = col.value;
+      post('/api/mode', body);
+    });
+    sel.onchange = () => { d.active = +sel.value; sync(); send(false); };
+    speed.oninput = () => { mode().speed = +speed.value; sync(); send(false); };
+    bright.oninput = () => { mode().brightness = +bright.value; sync(); send(false); };
+    col.oninput = () => send(true);
+    sync();
+
+    const off = el('button', {className:'btn off', textContent:'Off'});
+    off.onclick = () => post('/api/off', {device:d.id});
+    box.append(el('section', {className:'card'},
+      el('div', {className:'row'},
+        el('div', {}, el('h2', {textContent:d.name}), el('div', {className:'sub', textContent:[d.vendor, d.leds + ' LEDs'].filter(Boolean).join(' · ')})),
+        off),
+      el('label', {className:'field'}, 'Effect', sel),
+      speedField, brightField, colRow));
+  }
+}
+
+async function refresh() {
+  // Do not redraw under the user's finger while they are adjusting something.
+  if (Date.now() < busyUntil) return;
+  let s;
+  try { s = await (await fetch('/api/state')).json(); }
+  catch (e) { s = {connected:false, devices:[], error:'Cannot reach the PC. Is PC Lights Remote still running?'}; }
+  if (Date.now() < busyUntil) return;
+  const changed = JSON.stringify(s) !== JSON.stringify(state);
+  state = s;
+  $('dot').classList.toggle('on', s.connected);
+  $('statusText').textContent = s.connected ? 'Connected' : 'Not connected';
+  $('help').hidden = s.connected;
+  $('helpErr').textContent = s.error || '';
+  $('all').hidden = !s.connected;
+  $('allSub').textContent = s.devices.length + (s.devices.length === 1 ? ' device' : ' devices');
+  if (changed) renderDevices();
+}
+refresh();
+setInterval(refresh, 4000);
+</script>
+</body>
+</html>
